@@ -1,3 +1,11 @@
+# 2026 年度 DB 技術 : SQL の利用 (1)
+
+## 環境構築
+
+```bash
+$ sudo apt update
+$ sudo apt upgrade
+
 = 2026 年度 DB 技術 : SQL の利用 (1)
 
 == はじめに
