@@ -1,255 +1,846 @@
-= 2024 年度 データベースII : MariaDB のインストールと利用
+= 2025 年度 DB 技術 : SQL の利用 (1)
 
 == はじめに
 
-自分の VM (仮想マシン) にログインして SQL 演習を行うための準備として
-MariaDB のインストールとセットアップを行う．
-演習室の Windows にインストールされている putty や Windows Terminal を用いること.
+本演習では, Ruby スクリプトから MySQL サーバにアクセスし, 
+テーブルの情報を Web ブラウザから閲覧するための HTML ファイルを作成する. 
 
-== インストール
+=== 今回の演習で利用する Ruby のライブラリ. 
 
-MariaDB (MySQL) 関連パッケージをインストールする．
+* mysql2 ((<URL:https://rubygems.org/gems/mysql2/>))
+  * 右カラムに「ドキュメント」内に "Usage (使い方)" 有り. 
+
+* Active Record ((<URL:https://github.com/rails/rails/tree/master/activerecord>))
+  * Active Record の基礎 - Rails ガイド ((<URL:https://railsguides.jp/active_record_basics.html>))
+
+* ERB (埋め込み Ruby) [標準添付ライブラリ]
+  * 使い方：((<URL:https://magazine.rubyist.net/articles/0017/0017-BundledLibraries.html>))
+
+== 環境構築
 
    $ sudo apt update
-   $ sudo apt install mariadb-server mariadb-client libmariadb-dev
+   $ sudo apt upgrade
+#   $ sudo apt-get install -y libssl-dev libreadline-dev zlib1g-dev　　
+#   $ sudo apt install autoconf bison build-essential libssl-dev libyaml-dev libreadline-dev zlib1g-dev libncurses5-dev libffi-dev libgdbm-dev libgdbm-compat-dev libdb-dev sqlite3 libsqlite3-dev 
+
+#=== Ruby のインストール
+#
+#ここでは複数のRubyをシステム内に共存させるためのツールrbenvを使用します。
+#
+#   $ cd $HOME
+#   $ git clone https://github.com/rbenv/rbenv.git $HOME/.rbenv
+#
+#パスを通す
+#
+#   $ echo 'export PATH="$HOME/.rbenv/bin:$PATH"' >> $HOME/.bashrc  
+#   $ echo 'eval "$(rbenv init -)"' >> $HOME/.bashrc  
+#   $ source .bashrc  
+#
+#ruby-build をインストール．
+#
+#   $ mkdir -p "$(rbenv root)"/plugins  
+#   $ git clone https://github.com/rbenv/ruby-build.git "$(rbenv root)"/plugins/ruby-build  
+#
+#Ruby のバージョンは 3.1.0 にすること．インストールには 10 分くらいかかる．
+#
+#   $ rbenv install 3.1.0
+#   $ rbenv global 3.1.0
+#
+#   $ ruby -v
+#
+#     ruby 3.1.0p0 (2021-12-25 revision fb4df44d16) [x86_64-linux]
+#
+#=== Rails のインストール
+#
+#   $ gem i rails
+#
+#   $ rails -v
+#    
+#     Rails 7.0.3
+
+##  $ cd sample_app
+##  $ bundle install
+##  $ vi config/database.yml   #ユーザ名パスワード入力
+##  $ rails db:create:all
+##  $ rails g model Page title:string note:text
+##  $ rails db:migrate
+##  $ rails s -b 0.0.0.0
+
+#=== NodeJS, npm, Yarn のインストール
+#
+#NodeJS は ((<NodeSource|URL:https://github.com/nodesource/distributions/blob/master/README.md>)) 
+#で公開されているリポジトリを利用する．この nodejs パッケージには npm が含まれている．
+#
+#   $ sudo -s
+#   # apt install curl
+#
+#   # curl -fsSL https://deb.nodesource.com/setup_lts.x | bash - 
+#   # apt-get install -y nodejs
+#
+#   # npm install -g yarn
+#
+#   # exit
+
+=== Ruby mysql2, activerecord ライブラリのインストール
+
+   $ sudo apt install libmysqld-dev ruby-mysql2 ruby-activerecord
+#   $ gem install mysql2 -v 0.5.3
+
+=== apache2 のインストール
+
+Web サーバとして Apache2 を利用する. Debian パッケージを利用してインストールする. 
+
+   $ sudo apt install apache2 
+   $ sudo a2enmod userdir
+   $ sudo systemctl restart apache2
+
+   
+== mysql2 ライブラリを利用する場合
+
+作業ディレクトリを作成し，そこで作業することにする．
+
+   $ cd ~/
+
+   $ wget https://www.gfd-dennou.org/arch/iotex/oss/IoTeX_2023/j4db-sample-1.tar.gz
+
+   $ tar zxvf j4db-sample-1.tar.gz
+
+   $ cd ~/j4db-sample-1
+
+=== 1st Step
+
+テーブル「商品」に含まれるデータを表示する ruby プログラムを作成する. 
+以下の内容を db1-1.rb としてホームディレクトリ以下に保存する. 
+なお, "***************" となっている部分は適宜埋めること．
+
+   $ vi db1-1.rb
+ 
+     #!/usr/bin/env ruby
+     # coding: utf-8
+     require 'mysql2'
+   
+     # データベースへの接続
+     client = Mysql2::Client.new(
+       :host     => "localhost",
+       :username => "******",    # <= 自分のユーザ名
+       #:password => "******",    # <= 自分のパスワード   #今演習は  [Unix_Socket] を有効にしたのでパスワードは指定しなくて良い
+       :database => "******"     # <= 自分のデータベース名
+     )
+   
+     sql = "***************"     # select 文でテーブルの中身を表示する SQL 文を書く
+     client.query( sql ).each do |item|
+       p item     # 各レコードが `{ key => value}` 形式のオブジェクトになっている
+     end
 
 
-== 設定
+上記について「商品」テーブルを指定して db1-1.rb を実行すると以下のような出力を得る. 
+テーブルの 1 行 1 行がハッシュとして保存されていることがわかる. 
 
-=== 初期設定
+   $ ruby db1-1.rb
 
-用意されているスクリプトを用いて MariaDB の初期設定を行う．
+     {"商品番号"=>"A01", "商品名"=>"オフィス用紙 A4", "価格"=>2000}
+     {"商品番号"=>"A02", "商品名"=>"オフィス用紙 A3", "価格"=>4000}
+     {"商品番号"=>"A03", "商品名"=>"オフィス用紙 B5", "価格"=>1500}
+     {"商品番号"=>"B01", "商品名"=>"トナーカートリッジ黒", "価格"=>25000}
+     {"商品番号"=>"C01", "商品名"=>"ホワイトボード", "価格"=>14000}
+     {"商品番号"=>"X00", "商品名"=>"ノート", "価格"=>120}
+     {"商品番号"=>"X01", "商品名"=>"テープ", "価格"=>100}
+     {"商品番号"=>"Y01", "商品名"=>"はさみ", "価格"=>100}
+     {"商品番号"=>"A04", "商品名"=>"紙", "価格"=>300}
 
-   $ sudo mysql_secure_installation
+=== 2nd Step
 
-     # root パスワードの入力
-     Enter current password for root (enter for none):
-     OK, successfully used password, moving on...
+1st Step で, 取り出したデータがハッシュの形で保管されていることがわかったので, 
+次にハッシュを使って db1-2.rb の表示部分を書き直す. 
+puts 文のところで，ハッシュ item のキーワードとして属性名を指定すること．
 
-     # [Unix_Socket] 認証に切り替えるか否か
-     # Yes にすると，Linux ユーザはパスワード無しで MariaDB に接続可能に
-     Switch to unix_socket authentication [Y/n] Y
-     Enabled successfully!
-     Reloading privilege tables..
-      ... Success!
+   $ vi db1-2.rb
 
-     # MariaDB root パスワードを設定するか否か
-     # [Unix_Socket] を有効にしたので No でよい
-     Change the root password? [Y/n] n
-      ... skipping.
+     ...(略)...
+ 
+     sql = "*****************"    # select 文でテーブルの中身を表示する SQL 文を書く
+     client.query( sql ).each do |item|
+       # p item
+       puts "#{item["<key1>"]}\t#{item["<key2>"]}\t#{item["<key3>"]}"  # "<key1>", "<key2>", "<key3>" に属性名を指定する
+     end
 
-     # 匿名ユーザーは削除する
-     Remove anonymous users? [Y/n] y
-      ... Success!
+修正後に db1-2.rb を実行すると以下のような出力を得る. 
+以下の例はテーブルとして「商品」を与え，item["<key>"] の key の部分に商品テーブルのカラム名(属性名)を与えた場合の例である．
 
-     # root のリモートログインは無効とする
-     Disallow root login remotely? [Y/n] y
-      ... Success!
+   $ ruby db1-2.rb
 
-     # テストデータベースは削除する
-     Remove test database and access to it? [Y/n] Y
-      - Dropping test database...
-       ... Success!
-      - Removing privileges on test database...
-       ... Success!
-
-     # 特権情報をリロードする
-     Reload privilege tables now? [Y/n] Y
-      ... Success!
-
-再起動する
-
-   $ sudo reboot
-
-=== データベースのユーザ設定
-
-コンソールからデータベースの操作を行う. 
-なお, UNIX_SOCKET を有効にしたので，root ユーザでパスワード無しで
-データベースにアクセスできる．また，一般ユーザについては，
-データベース上でユーザ作成をする必要はあるが，
-パスワードを設定する必要はない．
-
-   $ sudo mysql -u root -p
-
-     Enter password:  <エンターキーを打鍵>
-     Welcome to the MariaDB monitor.  Commands end with ; or \g.
-     Your MariaDB connection id is 30
-     Server version: 10.5.15-MariaDB-0+deb11u1 Debian 11
-
-     Copyright (c) 2000, 2018, Oracle, MariaDB Corporation Ab and others.
-
-     Type 'help;' or '\h' for help. Type '\c' to clear the current input statement.
-
-ユーザの作成をする. ユーザ名 (以下の例では hogehoge) を自分のユーザ名に置き換えること．
-
-     MariaDB [(none)]> create USER hogehoge@localhost ; (hogehoge は自分のユーザ名にすること)
-     
-       Query OK, 0 rows affected (0.004 sec)
+     A01   オフィス用紙 A4   2000
+     A02   オフィス用紙 A3   4000
+     A03   オフィス用紙 B5   1500
+     B01   トナーカートリッジ黒   25000
+     C01   ホワイトボード    14000
+     X00   ノート   120
+     X01   テープ   100
+     Y01   はさみ   100
+     A04   紙       300
 
 
-また，全てのデータベースにアクセスできる権限を設定しておく．
+== Active Record の利用
 
-     MariaDB [(none)]> GRANT ALL PRIVILEGES ON *.* TO hogehoge@localhost ;
+ActiveRecord は Ruby on Rails 標準の O/R (object/Relational) マッパーである. 
+SQL を意識せずに, オブジェクト指向的にデータベースを扱うことができる. 
+Active Record 単体でも利用することができる. 
 
-        Query OK, 0 rows affected (0.00 sec)
+作業ディレクトリ (今回は，j4db-sample-1) に移動して作業する．
 
-ユーザを作ったら一度ログアウトする. 
+   $ cd ~/j4db-sample-1
 
-     MariaDB [(none)]> quit
+=== 1st Step
 
-        Bye
+ActiveRecord を用いた例として, 以下の内容を db2-1.rb として保存する. 
+但し, ユーザ名, パスワード, データベース名を自分の環境に合わせて適宜修正すること. 
 
-=== データベースの作成およびテスト
+   $ vi db2-1.rb   
 
-作成したユーザで MySQL に改めてログインして, 演習用のデータベース (j4db) を作成する. 
+     #!/usr/bin/env ruby
+     # coding: utf-8
+     require 'active_record'
+   
+     # DB接続設定
+     ActiveRecord::Base.establish_connection(
+       adapter:  "mysql2",
+       host:     "localhost",
+       username: "xxxxxx",
+       #password: "xxxxxx",   #本演習は  [Unix_Socket] を有効にしたのでパスワードは指定しなくて良い
+       database: "xxxxxx",
+     )
+ 
+     # テーブルにアクセスするためのクラスを宣言
+     class User < ActiveRecord::Base
+       self.table_name = '商品'
+     end
 
-   $ mysql -u hogehoge -p
+     # レコード取得
+     User.all.each do |item|
+       p item
+     end
+   
+     # 検索 (射影)
+     User.select('商品番号').each do |item|
+       p item
+     end
+   
+     # 検索 (選択)
+     User.where(商品番号: 'A01').each do |item|
+       p item
+     end
 
-     Enter password:     <-- [UNIX_SOCKET] が有効なので，そのままエンターを打鍵
+
+db3.rb を実行すると以下のようになる. SQL 文を直接書かなくてもデータベース操作ができていることがわかる. 
+
+   $ ruby db2-1.rb
+
+     #<User 商品番号: "A01", 商品名: "オフィス用紙 A4", 価格: 2000>
+     #<User 商品番号: "A02", 商品名: "オフィス用紙 A3", 価格: 4000>
+     #<User 商品番号: "A03", 商品名: "オフィス用紙 B5", 価格: 1500>
+     #<User 商品番号: "B01", 商品名: "トナーカートリッジ黒", 価格: 25000>
+     #<Usear 商品番号: "C01", 商品名: "ホワイトボード", 価格: 14000>
+     #<User 商品番号: "X00", 商品名: "ノート", 価格: 120>
+     #<User 商品番号: "X01", 商品名: "テープ", 価格: 100>
+     #<User 商品番号: "Y01", 商品名: "はさみ", 価格: 100>
+     #<User 商品番号: "A04", 商品名: "紙", 価格: 300>
+     #<User 商品番号: "A01">
+     #<User 商品番号: "A02">
+     #<User 商品番号: "A03">
+     #<User 商品番号: "B01">
+     #<User 商品番号: "C01">
+     #<User 商品番号: "X00">
+     #<User 商品番号: "X01">
+     #<User 商品番号: "Y01">
+     #<User 商品番号: "A04">
+     #<User 商品番号: "A01", 商品名: "オフィス用紙 A4", 価格: 2000>
+
+
+=== 2nd Step
+
+1st Step で, 取り出したデータがハッシュの形で保管されていることがわかったので, 
+次にハッシュを使って db2-2.rb の表示部分を書き直す. 
+
+   $ vi db2-2.rb
+
      ...(略)...
 
-     MariaDB [(none)]> create database j4db;
+     User.all.each do |item|
+        # puts item
+        puts "#{item["商品番号"]}\t#{item["商品名"]}\t#{item["価格"]}"
+     end
 
-        Query OK, 1 row affected (0.00 sec)
+     ## 検索 (射影)
+     #User.select('商品番号').each do |item|
+     #  p item
+     #end
+   
+     ## 検索 (選択)
+     #User.where(商品番号: 'A01').each do |item|
+     #  p item
+     #end
 
-     MariaDB [(none)]> show databases;
 
-        +--------------------+
-        | Database           |
-        +--------------------+
-        | information_schema |
-        | j4db               |
-        | mysql              |
-        | performance_schema |
-        | sys                |
-        +--------------------+
-        5 rows in set (0.00 sec)
+db2-2.rb を実行すると以下のような出力が得られる. 
+ハッシュのキーとしてカラム名(属性名)を与えることで, その値が得られることがわかる. 
 
-作成したデータベース (j4db) に接続する. 
+   $ ruby db2-2.rb
 
-     MariaDB [(none)]> use j4db;
+     A01   オフィス用紙 A4   2000
+     A02   オフィス用紙 A3   4000
+     A03   オフィス用紙 B5   1500
+     B01   トナーカートリッジ黒   25000
+     C01   ホワイトボード    14000
+     X00   ノート   120
+     X01   テープ   100
+     Y01   はさみ   100
+     A04   紙       300
 
-        Database changed
 
-テーブルの作り方は以下の通りである. なお, コマンドは大文字でも小文字でも良い. 
+=== 3rd Step
 
-   テーブルの定義
-   CREATE TABLE テーブル名 
-     (  列名1 データ型, 列名2 データ型, … 
-         [, primary key (列名p1, 列名p2, …) ]
-         [, foreign key (列名f1) references 参照テーブル名 (参照列名) ]
-         [, check (条件) ]
-     );
+puts 関数を使って HTML のソースを出力できるように db2-3.rb を改良する. 
 
-   テーブルに値を入れる.
-   INSERT INTO テーブル名 [ (列名1, ..., 列名m)] VALUES (値1, ..., 値m);
+   $ vi db2-3.rb
 
-   テーブルのデータを一覧表示する
-   SELECT * FROM テーブル名
+     ...(省略)...
+   
+     puts "<html>"
+     puts "<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">"
+     puts "<body>"
+     puts "<table><tr><th>商品番号</th><th>商品名</th><th>価格</th></tr>"
+     ########################
+     ###ここにソースを書く###
+     ########################
+     puts "</table>"
+     puts "</body></html>"
 
-ここでは動作確認のために, 教科書の図 7.1 のテーブルを作成する. 
+db2-3.rb にデータ表示部分のソースを追加し，以下のような HTML のソースが表示されるようにすること．
 
-     MariaDB [j4db]> create table 履修情報 (学生 varchar(2), 科目 varchar(20), 教員 varchar(2), 学科 varchar(20), 学科長 varchar(2), primary key (学生,科目) );
-     Query OK, 0 rows affected (0.01 sec)
+   $ ruby db2-3.rb
 
-     MariaDB [j4db]> insert into 履修情報 VALUES ("S1", "プログラム", "P1", "情報", "C1");
-     Query OK, 1 row affected (0.00 sec)
+     <html>
+     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+     <body>
+     <table><tr><th>商品番号</th><th>商品名</th><th>価格</th></tr>
+     <tr><td>A01</td><td>オフィス用紙 A4</td><td>2000</td></tr>
+     <tr><td>A02</td><td>オフィス用紙 A3</td><td>4000</td></tr>
+     <tr><td>A03</td><td>オフィス用紙 B5</td><td>1500</td></tr>
+     <tr><td>B01</td><td>トナーカートリッジ黒</td><td>25000</td></tr>
+     <tr><td>C01</td><td>ホワイトボード</td><td>14000</td></tr>
+     <tr><td>X00</td><td>ノート</td><td>120</td></tr>
+     <tr><td>X01</td><td>テープ</td><td>100</td></tr>
+     <tr><td>Y01</td><td>はさみ</td><td>100</td></tr>
+     <tr><td>A04</td><td>紙</td><td>300</td></tr>
+     </table>
+     </body></html>
 
-     MariaDB [j4db]> insert into 履修情報 VALUES ("S1", "情報工学", "P2", "情報", "C1");
-     Query OK, 1 row affected (0.00 sec)
 
-     MariaDB [j4db]> insert into 履修情報 VALUES ("S2", "プログラム", "P1", "情報", "C1");
-     Query OK, 1 row affected (0.00 sec)
+=== 4th Step 
 
-     MariaDB [j4db]> insert into 履修情報 VALUES ("S2", "情報工学", "P3", "情報", "C1");
-     Query OK, 1 row affected (0.00 sec)
+3rd Step の段階では, puts 命令が多すぎてプログラムが読みにくい. 
+このような場合には ERB を用いてヒアドキュメントに Ruby スクリプトを埋め込むと良い. 
+ERB の説明は例えば, ((<URL:https://magazine.rubyist.net/articles/0017/0017-BundledLibraries.html>)) を参照すると良い. 
 
-     MariaDB [j4db]> insert into 履修情報 VALUES ("S3", "設計演習", "P4", "設計", "C2");
-     Query OK, 1 row affected (0.00 sec)
+ERB では埋め込む際に以下のタグを用いる. 
 
-     MariaDB [j4db]> select * from 履修情報;
-     +--------+-----------------+--------+--------+-----------+
-     | 学生   | 科目            | 教員   | 学科   | 学科長    |
-     +--------+-----------------+--------+--------+-----------+
-     | S1     | プログラム      | P1     | 情報   | C1        |
-     | S1     | 情報工学        | P2     | 情報   | C1        |
-     | S2     | プログラム      | P1     | 情報   | C1        |
-     | S2     | 情報工学        | P3     | 情報   | C1        |
-     | S3     | 設計演習        | P4     | 設計   | C2        |
-     +--------+-----------------+--------+--------+-----------+
-     5 rows in set (0.00 sec)
+   <% … %>
+   Ruby スクリプト片をその場で実行
 
-終えるときは, quit する. 
+   <%= … %>
+   式を評価した結果をその場に挿入
 
-     MariaDB [j4db]> quit
-     Bye
+サンプルの db2-4.rb では ERB を用いて db2-3.rb を以下のように書き直す. 
+ヒアドキュメント内の HTML に <%...%>, <%=...%> の形で ruby スクリプトが埋め込んでみよ．
+プログラムの先頭で require 'erb' をするのを忘れないこと.
 
-== 演習用テーブルの移設
+なお, ヒアドキュメントでは << を使う. << の後ろにヒアドキュメントの始まりと終わりを示す文字列の識別子を書く (<< と識別子の間に空白を入れない). EOS（End Of String）とEOL（End Of Line）が使われている例が多いが, 統一されていれば何を使っても問題ない. 
 
-以前の SQL 演習で作成したテーブルを本サーバに移設する．
 
-=== 以前のサーバからのデータ出力
+   $ vi db2-4.rb
 
-まずは演習サーバ (10.10.10.31) にログインする．
-自分のユーザ (hogehoge) のデータベース (hogehoge) を
-ファイル出力する場合は以下のようにする．hogehoge は自分の
-学生番号に置き換えること．
+     require 'active_record'
+     require 'erb'
 
-   $ mysqldump -u hogehoge -p hogehoge > /tmp/mytable_jxxxx.sql
+     # データベースへの接続  
+     ...(省略. 1st Step 参照)...
 
-     Enter password:    <-- エンターキーを押すだけ
+     contents = <<EOS
+     <html>
+     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+     <body>
+     <table><tr><th>商品番号</th><th>商品名</th><th>価格</th></tr>
+     ########################
+     ###ここにソースを書く###
+     ########################
+     </table>
+     </body></html>
+     EOS
+   
+     # おまじない
+     erb = ERB.new(contents)
+     puts erb.result(binding)
 
-出力した mytable.sql は scp コマンドで自分のサーバへコピーすると良い．
+db2-4.rb を実行し，3rd Step と同様の結果が得られることを確認すること.
 
-   $ scp /tmp/mytable_jxxxx.sql ユーザ名@10.10.xx.yy:~/
+   $ ruby db2-4.rb
 
-     The authenticity of host '10.10.24.50 (10.10.24.50)' can't be established.
-     ED25519 key fingerprint is SHA256:19QAS+7I0gIr2pSz+EHExzZ4VU68JWsECsBvWCl79gI.
-     This key is not known by any other names.
-     Are you sure you want to continue connecting (yes/no/[fingerprint])? yes  <-- 入力
-     
-     sugiyama@10.10.24.50's password:
-     mytable.sql                                            100% 9593     4.3MB/s   00:00
+     ...(出力は省略)...
 
-=== 自分のサーバでの作業
 
-演習用のテーブルを上記で作成した j4db に作成する．
-先に転送してきた mytable.sql と，以下のコマンド
+=== 5th Step
 
-   $ wget http://10.10.0.103/workbook.sql
+アカウント・パスワードの情報は, ファイル内に書いておくのではなく, 
+別ファイルに分けて外部から参照・実行できない場所に保存するのが良い. 
+ここでは db_info.yml に以下のような YAML 形式でアカウント・パスワードの情報を保管する. 
 
-で取得できる workbook.sql を j4db データベースに入力する．
+   $ vi db_info.yml
 
-これらのファイルを mysql コマンドでデータベース j4db に入力する．
-ユーザ名 (以下の例では hogehoge) は適宜変更すること
+     SERV: "localhost"
+     USER: "******"
+     PASS: "******"
+     DBNM: "******"
+     ADPT: "mysql2"
 
-   $ mysql -u hogehoge -p j4db < workbook.sql
 
-      Enter password:    (<-- エンターキーを入力するだけ)
+また, db2-5.rb を以下のように変更する. 
 
-確認する．show tables すると数多くのテーブルが作成されていることがわかる．
-なお，ユーザ名 (以下の例では hogehoge) は適宜変更すること
+   $ vi db2-5.rb
 
-   $ mysql -u hogehoge -p
+     require 'active_record'
+     require 'erb'
+     require 'yaml'
 
-     Enter password: 
+     # 設定ファイルの読み込み
+     mydb = YAML.load_file( "db_info.yml" )
+
+     # DB接続設定
+     ActiveRecord::Base.establish_connection(
+       adapter:  mydb["ADPT"],
+       host:     mydb["SERV"],
+       username: mydb["USER"],
+       password: mydb["PASS"],
+       database: mydb["DBNM"]
+     )
      ...(略)...
 
-     MariaDB [(none)]> use j4db;
-
-        Database changed
-
-     MariaDB [j4db]> show tables;
-
-        +----------------+
-        | Tables_in_j4db |
-        +----------------+
-        | access_log     |
-        | author         |
-        .....(以下, 略)...........
-
-     MariaDB [j4db]> select * from books;
-
-        ....(本の情報が表示される)....
+     # レコード取得・表示                                    
+     contents = <<EOS                                        
+     <html>                                                  
+     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+     <body>                                                    
+     <table><tr><th>商品番号</th><th>商品名</th><th>価格</th></tr>                                                      
+     ##########################################                
+     ###ここにソースを書く (db2-4.rb と同じ)###                
+     ##########################################                
+     </table>                                                  
+     </body></html>                                            
+     EOS
+     ...(略)...
 
 
+db2-5.rb を実行すると 4th Step (db2-4.rb) と同様の結果が得られることを確認すること.
+
+   $ ruby db2-5.rb
+
+     ...(出力は省略)...
+
+=== 6th Step
+
+出力を HTML ファイルとして書き出すようにする. 
+まず始めに, HTML ファイルを格納するディレクトリが存在するか確認し，
+もし存在しない場合は以下のように public_html ディレクトリを作成する. 
+
+  $ mkdir ~/public_html
+  $ chmod o+x ~/
+
+db2-5.rb を編集するので，コピーを作る．
+
+   $ cp db2-5.rb db2-6.rb  
+
+db2-6.rb のファイル末尾を以下のように修正する．
+なお, ファイルパスの hogehoge の部分は自分のユーザアカウントに修正すること. 
+出力ファイル名は db2-6.htm にすること. 
+
+   $ vi db2-6.rb
+
+     ...(略)...
+   
+     #ファイルオープン
+     fp = open("/home/hogehoge/public_html/db2-6.htm", "w")
+   
+     # おまじない 
+     erb = ERB.new(contents)
+     fp.puts erb.result(binding)
+   
+     #ファイルクローズ
+     fp.close
+
+db2-6.rb を実行すると, ~/public_html 以下に新たに db2.htm というファイルが出来ていることがわかる.
+
+   $ ruby db2-6.rb 
+
+   $ ls ~/public_html
+
+     db2-6.htm
+
+ブラウザで db2-6.htm を閲覧してみよ (http://j4db.matsue-ct.ac.jp/~hogehoge/db2-6.htm)．
+hogehoge (ユーザ名) の部分は自分の VM に合わせること．
+
+
+((:<center><img width="400" src="./images/image_db2.png"></center>:))    
+
+
+
+== 課題
+
+* Ruby スクリプト内で, (1) テーブル中の全データの表示, (2) テーブル中の一部データの表示 (選択 or 射影) を行いなさい. (1), (2) の操作の結果を 1 つの HTML ファイルとして出力すること. なお, HTML のタグや css を積極的に利用して, 人が読みやすい Web となるように出力を工夫しなさい. 
+  * Active Record を使うこと
+  * 利用するテーブルは任意とする. これまで作ったテーブルの中から選ぶと良い. 商品テーブルは除外する．
+  * 提出物：作成した Ruby スクリプト. HTML ファイルをブラウザで表示したもの (スクリーンショット). 但し，スクリーンショットには必ずブラウザのアドレスバー (http://j4db.matsue-ct.ac.jp/~jXXXX/YYY.htm といった文字列が表示されている部分) を含めること．
+
+=end
+
+
+
+= Appendix
+
+以下は参考資料. LAMP 環境の作り方
+
+== Web サーバの準備
+
+=== インストール
+
+Web サーバとして Apache2 を利用する. Debian パッケージを利用してインストールする. 
+
+   $ sudo -s
+
+   # apt-get update
+
+   # apt-get install apache2
+
+
+apache2 パッケージをインストールすると自動的に Web サーバが起動する. 
+この段階では apache2 の設定ファイルを変更する必要はない. 
+
+
+ブラウザで自分の IP にアクセスしてみよ. 以下のような URL をブラウザに打ち込めば良い. 
+
+   http://10.176.0.XXX (XXX は自分の IP に)
+
+((:<center><img width=400 src="./images/apache-01.png"></center>:))    
+
+
+上記のデフォルトページに書かれているように, 設定ファイルは /etc/apache2 以下に存在する. 
+デフォルトのドキュメントルートは /etc/apache2/sites-enabled/000-default.conf 
+に書かれている. ファイルを見るとドキュメントルートが /var/www/html であることがわかる. 
+
+   # less /etc/apache2/sites-enabled/000-default.conf 
+
+     ...(略)...
+     DocumentRoot /var/www/html
+     ...(略)...
+
+そのため, /var/www/html 以下に HTML ファイルを置けば, ブラウザ上から閲覧することが可能となる. 
+
+#/var/www/html 以下に置かれているファイル一覧を表示するには, デフォルトの index.html の名前を変更すれば良い.
+#
+#   # mv /var/www/html/index.html /var/www/html/index-default.html
+#
+#((:<center><img width=400 src="./images/apache-02.png"></center>:))    
+#
+#:/var/www/html に適当な HTML ファイルを追加設置し, ブラウザからそれにアクセスしてみよ[--> 前回の課題]
+
+=== Apache2 の設定ファイルとユーザディレクトリの有効化
+
+Linux のディストリビューション毎に設定ファイルの置き方に多少の違いがあるが, 
+Debian 系の Linux では設定ファイルは /etc/ の下にあるパッケージ名のディレクトリに置かれている. 
+
+   # ls -l /etc/apache2/
+
+     合計 80
+     -rw-r--r-- 1 root root  7224 11月  4 03:46 apache2.conf
+     drwxr-xr-x 2 root root  4096 12月  4 23:52 conf-available
+     drwxr-xr-x 2 root root  4096 12月  4 23:52 conf-enabled
+     -rw-r--r-- 1 root root  1782 11月  3 20:34 envvars
+     -rw-r--r-- 1 root root 31063 11月  3 20:34 magic
+     drwxr-xr-x 2 root root 12288 12月 10 15:33 mods-available
+     drwxr-xr-x 2 root root  4096 12月 10 15:33 mods-enabled
+     -rw-r--r-- 1 root root   320 11月  3 20:34 ports.conf
+     drwxr-xr-x 2 root root  4096 12月  4 23:52 sites-available
+     drwxr-xr-x 2 root root  4096 12月  4 23:52 sites-enabled
+
+ここで, conf-available と conf-enabled, mods-available と mods-enabled, 
+sites-available と sites-enabled のセットがあることに気づくだろう. 
+それぞれ以下のような意味がある. 
+
+   conf-      : 諸々の設定ファイル 
+   mods-      : モジュール
+   sites-     : サイトの設定 (root ディレクトリやサイト名, など)
+
+   -available : 利用可能なもの. 
+   -enabled   : 有効になっているもの. 
+
+モジュールなどを有効・無効にするために, 以下のコマンドが用意されている. 
+
+   a2enmod <module 名>
+   a2dismod <module 名>
+
+   a2enconf <conf 名>
+   a2disconf <conf 名>
+
+   a2ensite <site 名>
+   a2dissite <site 名>
+
+ユーザディレクトリを有効化するには, 上述の a2enmod コマンドで 
+Apache2 の userdir モジュールを有効にするばよい. 
+userdir モジュールを有効にすると, 各ユーザは自分の権限で 
+Web ページを公開できるようになる (そうでなければ, 
+常に root 権限で /var/www/html/ 以下にファイルを置かねばならない). 
+例えば, ((<URL:http://10.176.0.199/~hogehoge/>)) のように, 
+http://サイト名/~ユーザ名/ で各ユーザの資源を公開できる. 
+
+   # a2enmod userdir
+
+   # /etc/init.d/apache2 restart  (apache2 の再起動)
+
+     [ ok ] Restarting apache2 (via systemctl): apache2.service.
+
+   # exit
+
+   $
+
+Web ページを作成するためには, ホームディレクトリ以下に 
+public_html という名前のディレクトリを作成し, その中にファイルを置けば良い. 
+
+   $ mkdir ~/public_html
+
+   $ cd ~/public_html
+
+   $ vi helloworld.htm
+
+     <html>
+       <body>
+         Hello World!
+       </body>
+     </html>
+
+作成が終わったら, 自分の仮想マシンに接続し, helloworld.htm を表示してみよ. 
+
+((:<center><img width="400" src="./images/web2.png"></center>:))    
+
+
+
+== Ruby から MySQL を利用するためのパッケージのインストール
+
+データベースを扱うために, Ruby の mysql2 ライブラリおよび ActiveRecord をインストールする.
+今回は Debian パッケージを利用する 
+(最新版を使いたい場合は, gem を使ってインストールする方が良いだろう).
+
+
+    $ cd ~/  (ホームディレクトリに移動)
+
+    $ sudo -s
+
+    # apt-get update
+
+    # apt-get install ruby-mysql2 ruby-activerecord
+
+    # exit
+
+    $
+
+
+
+
+
+
+
+
+
+
+
+
+=== 3rd Step
+
+puts 関数を用いてテーブル「商品」を HTML 形式で出力してみる. 
+db1-2.rb を db1-3.rb としてコピーし, 以下のように修正する. 
+
+   $ cp db1-2.rb db1-3.rb  
+
+   $ vi db1-3.rb
+
+     ...(略)...
+     sql = "SELECT * FROM 商品"
+   
+     puts "<html>"
+     puts "<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">"
+     puts "<body>"
+     puts "<table><tr><th>商品番号</th><th>商品名</th><th>価格</th></tr>"
+     client.query( sql ).each do |item|
+       puts "<tr><td>#{item["商品番号"]}</td><td>#{item["商品名"]}</td><td>#{item["価格"]}</td></tr>"
+     end
+     puts "</table>"
+     puts "</body></html>"
+
+db1-3.rb を実行すると HTML のソースが表示される. 
+
+   $ ruby db1-3.rb
+
+     <html>
+     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+     <body>
+     <table><tr><th>商品番号</th><th>商品名</th><th>価格</th></tr>
+     <tr><td>A01</td><td>オフィス用紙 A4</td><td>2000</td></tr>
+     <tr><td>A02</td><td>オフィス用紙 A3</td><td>4000</td></tr>
+     <tr><td>A03</td><td>オフィス用紙 B5</td><td>1500</td></tr>
+     <tr><td>B01</td><td>トナーカートリッジ黒</td><td>25000</td></tr>
+     <tr><td>C01</td><td>ホワイトボード</td><td>14000</td></tr>
+     <tr><td>X00</td><td>ノート</td><td>120</td></tr>
+     <tr><td>X01</td><td>テープ</td><td>100</td></tr>
+     <tr><td>Y01</td><td>はさみ</td><td>100</td></tr>
+     <tr><td>A04</td><td>紙</td><td>300</td></tr>
+     </table>
+     </body></html>
+
+
+=== 4th Step
+
+3rd Step の段階では, puts 命令が多すぎてプログラムが読みにくい. 
+このような場合には ERB を用いてヒアドキュメントに Ruby スクリプトを埋め込むと良い. 
+ERB の説明は例えば, ((<URL:https://magazine.rubyist.net/articles/0017/0017-BundledLibraries.html>)) を参照すると良い. 
+
+ERB では埋め込む際に以下のタグを用いる. 
+
+   <% … %>
+   Ruby スクリプト片をその場で実行
+
+   <%= … %>
+   式を評価した結果をその場に挿入
+
+db1-3.rb を db1-4.rb としてコピーし, db1-4.rb を ERB を用いて以下のように書き直す. 
+ヒアドキュメント内の HTML に <%...%>, <%=...%> の形で ruby スクリプトが埋め込まれているのがわかると思う.
+なお, ヒアドキュメントでは << を使う. << の後ろにヒアドキュメントの始まりと終わりを示す文字列の識別子を書く (<< と識別子の間に空白を入れない). EOS（End Of String）とEOL（End Of Line）が使われている例が多いが, 統一されていれば何を使っても問題ない. 
+
+   $ cp db1-3.rb db1-4.rb   (もしくは, $ cp ~sugiyama/sample1/db1-4.rb . ) 
+
+   $ vi db1-4.rb
+
+     require 'erb'
+     require 'mysql2'
+
+     # データベースへの接続  
+     ...(省略. 1st Step 参照)...
+  
+     #SQL の実行と埋め込み
+     sql = "SELECT * FROM 商品"
+
+     contents = <<EOS
+     <html>
+     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+     <body>
+     <table><tr><th>商品番号</th><th>商品名</th><th>価格</th></tr>
+     <% client.query( sql ).each do |item| %>
+     <tr> 
+       <td><%= item["商品番号"] %></td><td><%= item["商品名"] %></td><td><%= item["価格"] %></td>
+     </tr>
+     <% end %>
+     </table>
+     </body></html>
+     EOS
+   
+     # おまじない
+     erb = ERB.new(contents)
+     puts erb.result(binding)
+
+db1-4.rb を実行すると 3rd Step と同様の結果が得られる. 
+
+   $ ruby db1-4.rb 
+
+     ... 出力は省略 ...
+
+
+=== 5th Step
+
+アカウント・パスワードの情報は, ファイル内に書いておくのではなく, 
+別ファイルに分けて外部から参照・実行できない場所に保存するのが良い. 
+ここでは db_info.yml に以下のような YAML 形式でアカウント・パスワードの情報を保管する. 
+
+   $ vi db_info.yml
+
+     SERV: "localhost"
+     USER: "******"
+     PASS: "******"
+     DBNM: "******"
+
+
+次に db1-4.rb を db1-5.rb としてコピーし, db1-5.rb を以下のように変更する. 
+
+   $ cp db1-4.rb db1-5.rb    (もしくは, $ cp ~sugiyama/sample1/db1-5.rb . ) 
+
+   $ vi db1-5.rb
+
+     require 'erb'
+     require 'mysql2'   
+     require 'yaml'
+
+       ...(略)...
+
+     # 設定ファイルの読み込み
+     mydb = YAML.load_file( "db_info.yml" )
+
+     # データベースへの接続
+     client = Mysql2::Client.new(
+       :host => "#{mydb["SERV"]}",
+       :username => "#{mydb["USER"]}",
+       #:password => "#{mydb["PASS"]}",  #今回は不要
+       :database => "#{mydb["DBNM"]}"
+     )    
+
+     ...(略)...
+
+db1-5.rb を実行すると 3rd Step と同様の結果が得られる. 
+
+   $ ruby db1-5.rb 
+
+     ... 出力は省略 ...
+
+=== 6th Step
+
+これまでは全て標準出力に出力してきたが, このステップではHTML ファイルに出力することにする. 
+まずはじめに, HTML ファイルを格納するためのディレクトリを作る. 
+
+   $ mkdir ~/public_html
+
+db1-5.rb を db1-6.rb としてコピーし, db1-6.rb を編集して出力を HTML ファイルとして書き出すようにする. 
+なお, ファイルパスの HOGEHOGE の部分は自分のユーザアカウントに修正すること. 
+
+   $ cp db1-5.rb  db1-6.rb   (もしくは, $ cp ~sugiyama/sample1/db1-6.rb . ) 
+
+   $ vi db1-6.rb
+
+     ...(略)...
+   
+     #ファイルオープン
+     # HOGEHOGE の部分を自分のユーザ名に書き換えること 
+     fp = open("/home/HOGEHOGE/public_html/db1.htm", "w")
+   
+     # おまじない 
+     erb = ERB.new(contents)
+     fp.puts erb.result(binding)
+   
+     #ファイルクローズ
+     fp.close
+
+db1-6.rb を実行すると, ~/public_html 以下に新たに db1.htm というファイルが出来ていることがわかる.
+
+   $ ruby db1-6.rb 
+
+   $ ls ~/public_html
+
+     db1.htm
+
+確認のためにブラウザで db1.htm を閲覧してみよ. 
+http://j4db.matsue-ct.ac.jp/~HOGEHOGE/db1.htm の HOGEHOGE を自分のアカウントに変えてアクセスしてみよ.
+
+((:<center><img width="400" src="./images/image_db1.png"></center>:))    
