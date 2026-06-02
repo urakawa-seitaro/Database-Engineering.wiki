@@ -17,6 +17,7 @@
   * 使い方：((<URL:https://magazine.rubyist.net/articles/0017/0017-BundledLibraries.html>))
 
 == 環境構築
+sshでサーバーにログイン
 
    $ sudo apt update
    $ sudo apt upgrade
