@@ -29,7 +29,7 @@ ssh ユーザー名 サーバー名でログイン
 
 === apache2 のインストール
 
-Web サーバとして Apache2 を利用する. Debian パッケージを利用してインストールする. 
+Web サーバとして Apache2 を利用する. Debian パッケージを利用してインストールする. 2つ目のコマンド：Apache2 （Webサーバー）において、「ユーザーディレクトリ機能（UserDir）」というモジュールを有効にするためのコマンド。public_htmlを作成するだけWebページが公開できるようになる。
 
    $ sudo apt install apache2 
    $ sudo a2enmod userdir
