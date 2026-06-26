@@ -8,10 +8,11 @@
 === 今回の演習で利用する Ruby のライブラリ. 
 
 * mysql2 ((<URL:https://rubygems.org/gems/mysql2/>))
-  * 右カラムに「ドキュメント」内に "Usage (使い方)" 有り. 
+  * MySQLやMariaDBというデータベースをプログラムから使うためのライブラリ。右カラムに「ドキュメント」内に "Usage (使い方)" 有り. 
 
 * Active Record ((<URL:https://github.com/rails/rails/tree/master/activerecord>))
-  * Active Record の基礎 - Rails ガイド ((<URL:https://railsguides.jp/active_record_basics.html>))
+  * Active Record: Rubyからデータベースを操作できるようになるライブラリ。SQL文を打たなくてよくなる(裏で動いている)
+　＊ Active Record の基礎 - Rails ガイド ((<URL:https://railsguides.jp/active_record_basics.html>))
 
 * ERB (埋め込み Ruby) [標準添付ライブラリ]
   * 使い方：((<URL:https://magazine.rubyist.net/articles/0017/0017-BundledLibraries.html>))
