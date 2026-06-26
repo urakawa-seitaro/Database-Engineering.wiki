@@ -8,7 +8,7 @@
 === 今回の演習で利用する Ruby のライブラリ. 
 
 * mysql2 ((<URL:https://rubygems.org/gems/mysql2/>))
-  * MySQLやMariaDBというデータベースをプログラムから接続するためのライブラリ。右カラムに「ドキュメント」内に "Usage (使い方)" 有り. 
+  * MySQLやMariaDBというデータベースをプログラムから接続するためのライブラリ。上記リンクの右カラムに「ドキュメント」内に "Usage (使い方)" 有り. 
 
 * Active Record ((<URL:https://github.com/rails/rails/tree/master/activerecord>))
   * Active Record: Rubyからデータベースを操作できるようになるライブラリ。SQL文を打たなくてよくなる(裏で動いている)。
