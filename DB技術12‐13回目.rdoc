@@ -23,11 +23,11 @@
 
  $echo -e "set nocompatible\nset backspace=indent,eol,start" >> ~/.vimrc
 
-$echo -e "nnoremap <Up> gk\nnnoremap <Down> gj" >> ~/.vimrc
+ $echo -e "nnoremap <Up> gk\nnnoremap <Down> gj" >> ~/.vimrc
 
-$echo -e "set ignorecase\nset smartcase\nset mouse=a" >> ~/.vimrc
+ $echo -e "set ignorecase\nset smartcase\nset mouse=a" >> ~/.vimrc
 
-$source ~/.vimrc うまくいかなければターミナルをもう一つ作ってログインし直す。
+ $source ~/.vimrc うまくいかなければターミナルをもう一つ作ってログインし直す。
 
 == 環境構築
 ssh ユーザー名 サーバー名でログイン
