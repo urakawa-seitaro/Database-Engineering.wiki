@@ -19,11 +19,15 @@
 
 * viのキーバインドを変える方法（講義内容と関係ないです。macなどのviにキーバインドを合わせる方法)
 コマンドラインで以下を打つ。
- ~/.vimrc
-echo -e "set nocompatible\nset backspace=indent,eol,start" >> ~/.vimrc
-echo -e "nnoremap <Up> gk\nnnoremap <Down> gj" >> ~/.vimrc
-echo -e "set ignorecase\nset smartcase\nset mouse=a" >> ~/.vimrc
-source ~/.vimrc うまくいかなければターミナルをもう一つ作ってログインし直す。
+ $ ~/.vimrc
+
+ $echo -e "set nocompatible\nset backspace=indent,eol,start" >> ~/.vimrc
+
+$echo -e "nnoremap <Up> gk\nnnoremap <Down> gj" >> ~/.vimrc
+
+$echo -e "set ignorecase\nset smartcase\nset mouse=a" >> ~/.vimrc
+
+$source ~/.vimrc うまくいかなければターミナルをもう一つ作ってログインし直す。
 
 == 環境構築
 ssh ユーザー名 サーバー名でログイン
