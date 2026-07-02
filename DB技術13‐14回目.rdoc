@@ -79,12 +79,19 @@ SQL インジェクションは,
 "or 1=1" のために見せなくない情報も見せてしまうことになる.
 
 補足：商品テーブルの内容を以下の例と一緒にしたい人へ
+
 これまでの課題を進めた結果、商品テーブルの中身が例と異なる人もいるかもしれません。
+
 そういう人は、updateで、値を変更しましょう。この時トランザクションを使って値を確認すると安心です。
+
 MariaDB [j4db]> start transaction;  #トランザクション開始
+
 MariaDB [j4db]> update 商品 set 価格=2000 where 商品番号='A01';　　#値の更新のお試し
+
 MariaDB [j4db]> select * from 商品;　#確認
+
 MariaDB [j4db]> rollback;　#トランザクション終了
+
 MariaDB [j4db]> update 商品 set 価格=2000 where 商品番号='A01';　#値の更新
 
 
