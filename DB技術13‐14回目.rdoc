@@ -94,6 +94,8 @@ MariaDB [j4db]> rollback;　#トランザクション終了
 
 MariaDB [j4db]> update 商品 set 価格=2000 where 商品番号='A01';　#値の更新
 
+補足終わり
+
 
      MariaDB [j4db]> select * from 商品 where 価格 = 1 or 1=1;
 
