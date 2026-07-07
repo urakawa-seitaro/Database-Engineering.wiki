@@ -426,7 +426,7 @@ db4-1.rb を実行する．db4-1.rb は db3-1.rb と同様に文字列連結と�
 スクリプト中で読み込む db_info.yml は前回作成したものを利用する.
 なお, Active Record ではプレースホルダを用いた場合には ' や \ といった文字は自動的にエスケープされる. 
 
-   $ vi db4-1.rb   (もしくは cp ~sugiyama/sample4/db4-1.rb . )
+   $ vi db4-1.rb   (特に変更はないがプログラムの中身を確認すること)
 
      require 'active_record'
      require 'yaml'
