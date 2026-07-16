@@ -29,7 +29,7 @@
 
  $source ~/.vimrc うまくいかなければターミナルをもう一つ作ってログインし直す。
 
-== 環境構築
+== 環境構築　(j4db.matsue-ct.ac.jpにログインして作業するならすでにRuby, mysql2, activerecord、apache2は準備済みです。j4db-sample-1.tar.gzの取得から始めてください)
 ssh ユーザー名 サーバー名でログイン
 
    $ sudo apt update
