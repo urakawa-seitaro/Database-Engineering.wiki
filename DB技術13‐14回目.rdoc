@@ -555,7 +555,9 @@ mysql2 で使ったのと同じ不正な入力をすると, 文字列連結の�
      文字列連結の場合
      /usr/lib/ruby/vendor_ruby/mysql2/client.rb:131:in `_query': Mysql2::Error: You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near '' at line 1: SELECT `商品`.* FROM `商品` WHERE (商品番号 = 'A01' or 1 -- ') (ActiveRecord::StatementInvalid)
 
-上記のメッセージを見ると, 作られる SQL 文の末尾が「-- ')」となっており, 括弧閉じがコメントアウトされていることがわかる. 引数の値を若干変更すれば, 文字列連結の場合にやはり本来表示されない行が表示されてしまうことがわかる. 
+上記のメッセージを見ると、作られる SQL 文の末尾が『-- ')』となっており、括弧閉じがコメントアウトされていることがわかる。これは、ActiveRecord が WHERE 句の条件全体を自動的に () で囲んで SQL を生成する仕様になっているためである。
+入力された -- によって、プログラム側が用意していた後ろの ) が SQL のコメントとして無視されてしまい、括弧が閉じていない状態になった。そのために発生した文法エラーである。
+引数の値を次のように変更し、括弧の辻褄を合わせてやれば、エラーなく実行される。しかし、本来、意図しないA01以外の行が表示されてしまう。この例のように、文字列連結は危険であるのでプレースホルダを使うべきである。
 
    $ ruby db4-2.rb "A01' or 1 )  -- "       (注: -- の前後に空白が必要)
 
